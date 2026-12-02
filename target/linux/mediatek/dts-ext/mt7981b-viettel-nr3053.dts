@@ -12,7 +12,7 @@
 	compatible = "viettel,nr3053", "mediatek,mt7981";
 
 	aliases {
-		label-mac-device = &gmac0;
+		label-mac-device = &wan;
 		serial0 = &uart0;
 
 		led-boot = &status_red;
@@ -79,7 +79,7 @@
 		phy-mode = "2500base-x";
 
 		nvmem-cell-names = "mac-address";
-		nvmem-cells = <&macaddr_factory_4 0>;
+		nvmem-cells = <&macaddr_factory_4 (-1)>;
 
 		fixed-link {
 			speed = <2500>;
@@ -107,12 +107,12 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		port@0 {
+		wan: port@0 {
 			reg = <0>;
 			label = "wan";
 
 			nvmem-cell-names = "mac-address";
-			nvmem-cells = <&macaddr_factory_a 0>;
+			nvmem-cells = <&macaddr_factory_4 (-2)>;
 		};
 
 		port@1 {
