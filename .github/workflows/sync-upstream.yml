@@ -17,6 +17,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-26.04
+    timeout-minutes: 20
     env:
       UPSTREAM_REPOSITORY: https://github.com/chasey-dev/immortalwrt-mt798x-rebase.git
       UPSTREAM_BRANCH: 25.12

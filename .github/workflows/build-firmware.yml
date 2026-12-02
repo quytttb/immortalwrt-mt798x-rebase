@@ -1,0 +1,119 @@
+name: Build Firmware
+
+# Reusable build job shared by Dev Build and Build Release.
+# Keeping the build steps in one workflow avoids the two copies drifting apart
+# and makes cache keys / artifact handling consistent.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Firmware version string passed to scripts/build-viettel.sh"
+        required: true
+        type: string
+      ref:
+        description: "Git ref to build (defaults to the caller's ref)"
+        required: false
+        type: string
+        default: ""
+      artifact_name:
+        description: "Name of the uploaded artifact"
+        required: true
+        type: string
+      retention_days:
+        description: "Artifact retention in days"
+        required: false
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Maximize build disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force 2>/dev/null || true
+          df -h /
+
+      - name: Install build dependencies
+        run: bash scripts/install-deps.sh
+
+      # Cache toolchain riêng: host tools + cross-compiler (ít thay đổi, ~2GB)
+      - name: Restore toolchain cache
+        id: cache-toolchain
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            staging_dir/host
+            staging_dir/toolchain-aarch64_cortex-a53_gcc-*
+          key: openwrt-toolchain-filogic-aarch64-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1
+          restore-keys: |
+            openwrt-toolchain-filogic-aarch64-ubuntu2604-
+
+      - name: Restore download cache
+        id: cache-dl
+        uses: actions/cache/restore@v5
+        with:
+          path: dl
+          # Key unique mỗi run → luôn restore qua restore-keys (cache mới nhất)
+          key: openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-${{ github.run_id }}
+          restore-keys: |
+            openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-
+
+      - name: Build firmware and collect artifacts
+        env:
+          FIRMWARE_VERSION: ${{ inputs.version }}
+        run: bash scripts/build-viettel.sh defconfig/viettel-only.config
+
+      - name: Verify artifacts exist
+        run: bash scripts/verify-viettel-artifacts.sh dist
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days }}
+
+      - name: Free disk before cache save
+        if: always()
+        run: |
+          echo "=== Before cleanup ==="
+          df -h /
+          du -sh build_dir bin tmp staging_dir dl 2>/dev/null || true
+          rm -rf build_dir bin tmp logs feeds
+          rm -rf staging_dir/target-* staging_dir/packages
+          echo "=== After cleanup (keep host + toolchain + dl for cache) ==="
+          df -h /
+          du -sh staging_dir/host staging_dir/toolchain-* dl 2>/dev/null || true
+
+      - name: Save toolchain cache
+        # GitHub không cho ghi đè cache cùng key — chỉ save khi lần đầu (cache miss)
+        if: always() && steps.cache-toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            staging_dir/host
+            staging_dir/toolchain-aarch64_cortex-a53_gcc-*
+          key: openwrt-toolchain-filogic-aarch64-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1
+
+      - name: Save download cache
+        # Key unique mỗi run → luôn tạo entry mới (dl tích lũy tarball mới)
+        if: always()
+        uses: actions/cache/save@v5
+        with:
+          path: dl
+          key: openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-${{ github.run_id }}

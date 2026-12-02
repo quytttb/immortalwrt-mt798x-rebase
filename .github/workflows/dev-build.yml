@@ -12,7 +12,6 @@ on:
       - "Makefile"
       - "rules.mk"
       - "scripts/**"
-      - ".github/workflows/**"
   workflow_dispatch:
 
 concurrency:
@@ -23,93 +22,12 @@ permissions:
   contents: read
 
 jobs:
-  build-firmware:
-    if: "!contains(github.event.head_commit.message, 'chore(release):')"
-    runs-on: ubuntu-26.04
-    timeout-minutes: 360
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Maximize build disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force 2>/dev/null || true
-          df -h /
-
-      - name: Read version
-        id: meta
-        run: echo "version=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Install build dependencies
-        run: bash scripts/install-deps.sh
-
-      # Cache toolchain riêng: host tools + cross-compiler (ít thay đổi, ~2GB)
-      - name: Restore toolchain cache
-        id: cache-toolchain
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            staging_dir/host
-            staging_dir/toolchain-aarch64_cortex-a53_gcc-*
-          key: openwrt-toolchain-filogic-aarch64-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1
-          restore-keys: |
-            openwrt-toolchain-filogic-aarch64-ubuntu2604-
-
-      - name: Restore download cache
-        id: cache-dl
-        uses: actions/cache/restore@v5
-        with:
-          path: dl
-          # Key unique mỗi run → luôn restore qua restore-keys (cache mới nhất)
-          key: openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-${{ github.run_id }}
-          restore-keys: |
-            openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-
-
-      - name: Build firmware and collect artifacts
-        env:
-          FIRMWARE_VERSION: dev-${{ github.sha }}
-        run: bash scripts/build-viettel.sh defconfig/viettel-only.config
-
-      - name: Verify artifacts exist
-        run: bash scripts/verify-viettel-artifacts.sh dist
-
-      - name: Upload firmware artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: immortalwrt-filogic-dev-${{ github.sha }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Free disk before cache save
-        if: always()
-        run: |
-          echo "=== Before cleanup ==="
-          df -h /
-          du -sh build_dir bin tmp staging_dir dl 2>/dev/null || true
-          rm -rf build_dir bin tmp logs feeds
-          rm -rf staging_dir/target-* staging_dir/packages
-          echo "=== After cleanup (keep host + toolchain + dl for cache) ==="
-          df -h /
-          du -sh staging_dir/host staging_dir/toolchain-* dl 2>/dev/null || true
-
-      - name: Save toolchain cache
-        # GitHub không cho ghi đè cache cùng key — chỉ save khi lần đầu (cache miss)
-        if: always() && steps.cache-toolchain.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: |
-            staging_dir/host
-            staging_dir/toolchain-aarch64_cortex-a53_gcc-*
-          key: openwrt-toolchain-filogic-aarch64-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1
-
-      - name: Save download cache
-        # Key unique mỗi run → luôn tạo entry mới (dl tích lũy tarball mới)
-        if: always()
-        uses: actions/cache/save@v5
-        with:
-          path: dl
-          key: openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-${{ github.run_id }}
+  build:
+    # Avoid rebuilding for the release commit; release tags use Build Release.
+    # workflow_dispatch has no head_commit, so allow it explicitly.
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, 'chore(release):')
+    uses: ./.github/workflows/build-firmware.yml
+    with:
+      version: dev-${{ github.sha }}
+      artifact_name: immortalwrt-filogic-dev-${{ github.sha }}
+      retention_days: 7

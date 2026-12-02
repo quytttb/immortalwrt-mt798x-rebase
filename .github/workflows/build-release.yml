@@ -42,93 +42,17 @@ jobs:
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
 
-
-  build-firmware:
+  build:
     needs: prepare
-    runs-on: ubuntu-26.04
-    timeout-minutes: 360
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Maximize build disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force 2>/dev/null || true
-          df -h /
-
-      - name: Install build dependencies
-        run: bash scripts/install-deps.sh
-
-      - name: Restore toolchain cache
-        id: cache-toolchain
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            staging_dir/host
-            staging_dir/toolchain-aarch64_cortex-a53_gcc-*
-          key: openwrt-toolchain-filogic-aarch64-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1
-          restore-keys: |
-            openwrt-toolchain-filogic-aarch64-ubuntu2604-
-
-      - name: Restore download cache
-        id: cache-dl
-        uses: actions/cache/restore@v5
-        with:
-          path: dl
-          key: openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-${{ github.run_id }}
-          restore-keys: |
-            openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-
-
-      - name: Build firmware and collect artifacts
-        env:
-          FIRMWARE_VERSION: ${{ needs.prepare.outputs.version }}
-        run: bash scripts/build-viettel.sh defconfig/viettel-only.config
-
-      - name: Verify artifacts exist
-        run: bash scripts/verify-viettel-artifacts.sh dist
-
-      - name: Upload firmware artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: immortalwrt-filogic-${{ needs.prepare.outputs.version }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Free disk before cache save
-        if: always()
-        run: |
-          echo "=== Before cleanup ==="
-          df -h /
-          du -sh build_dir bin tmp staging_dir dl 2>/dev/null || true
-          rm -rf build_dir bin tmp logs feeds
-          rm -rf staging_dir/target-* staging_dir/packages
-          echo "=== After cleanup (keep host + toolchain + dl for cache) ==="
-          df -h /
-          du -sh staging_dir/host staging_dir/toolchain-* dl 2>/dev/null || true
-
-      - name: Save toolchain cache
-        if: always() && steps.cache-toolchain.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: |
-            staging_dir/host
-            staging_dir/toolchain-aarch64_cortex-a53_gcc-*
-          key: openwrt-toolchain-filogic-aarch64-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1
-
-      - name: Save download cache
-        if: always()
-        uses: actions/cache/save@v5
-        with:
-          path: dl
-          key: openwrt-dl-filogic-ubuntu2604-${{ hashFiles('feeds.conf.default') }}-v1-${{ github.run_id }}
-
+    uses: ./.github/workflows/build-firmware.yml
+    with:
+      ref: ${{ needs.prepare.outputs.tag }}
+      version: ${{ needs.prepare.outputs.version }}
+      artifact_name: immortalwrt-filogic-${{ needs.prepare.outputs.version }}
+      retention_days: 14
 
   release:
-    needs: [prepare, build-firmware]
+    needs: [prepare, build]
     runs-on: ubuntu-26.04
     permissions:
       contents: write
@@ -136,8 +60,8 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
+          name: immortalwrt-filogic-${{ needs.prepare.outputs.version }}
           path: release-assets
-          merge-multiple: true
 
       - name: List release files
         run: find release-assets -type f -ls
