@@ -10,13 +10,21 @@ on:
         description: "Existing release tag (e.g. v1.0.0)"
         required: true
         type: string
+      rebuild:
+        description: "Ignore the Dev Build artifact and rebuild from the tag"
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
-  group: build-release-${{ github.workflow }}-${{ github.ref }}
+  # workflow_dispatch always reports the branch in github.ref, so key on the
+  # requested tag instead to avoid two different releases cancelling each other.
+  group: build-release-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   prepare:
@@ -24,13 +32,20 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
       version: ${{ steps.meta.outputs.version }}
+      sha: ${{ steps.commit.outputs.sha }}
+      bootloader_revision: ${{ steps.bootloader.outputs.revision }}
+      reuse: ${{ steps.reuse.outputs.reuse }}
+      dev_run_id: ${{ steps.reuse.outputs.dev_run_id }}
+      dev_run_url: ${{ steps.reuse.outputs.dev_run_url }}
     steps:
       - name: Resolve tag and version
         id: meta
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            TAG="${{ github.event.inputs.tag }}"
+            TAG="${INPUT_TAG}"
           else
             TAG="${GITHUB_REF_NAME}"
           fi
@@ -42,8 +57,135 @@ jobs:
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
 
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Resolve commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+
+      - name: Read bootloader revision
+        id: bootloader
+        run: |
+          set -euo pipefail
+          REV="$(sed -nE 's/^BOOTLOADER_REVISION="([0-9a-f]+)"$/\1/p' scripts/build-viettel.sh | head -n1)"
+          if [[ -z "${REV}" ]]; then
+            echo "::error::Cannot read BOOTLOADER_REVISION from scripts/build-viettel.sh" >&2
+            exit 1
+          fi
+          echo "revision=${REV}" >> "${GITHUB_OUTPUT}"
+
+      # Reuse the Dev Build artifact only when it was built from the exact commit
+      # the release tag points to. The artifact is still valid because the version
+      # string is only used for release notes, not compiled into the firmware.
+      - name: Find reusable Dev Build artifact
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.commit.outputs.sha }}
+          FORCE_REBUILD: ${{ github.event.inputs.rebuild || 'false' }}
+        run: |
+          set -euo pipefail
+          REUSE=false
+          RUN_ID=""
+          RUN_URL=""
+
+          if [[ "${FORCE_REBUILD}" != "true" ]]; then
+            ARTIFACT="immortalwrt-filogic-dev-${SHA}"
+            RUNS="$(gh api \
+              "repos/${GITHUB_REPOSITORY}/actions/workflows/dev-build.yml/runs?head_sha=${SHA}&status=success&per_page=20")"
+
+            while read -r ID URL; do
+              [[ -n "${ID}" ]] || continue
+              COUNT="$(gh api \
+                "repos/${GITHUB_REPOSITORY}/actions/runs/${ID}/artifacts?per_page=100" \
+                | jq --arg name "${ARTIFACT}" \
+                '[.artifacts[] | select(.name == $name and (.expired | not))] | length')"
+              if [[ "${COUNT}" -gt 0 ]]; then
+                REUSE=true
+                RUN_ID="${ID}"
+                RUN_URL="${URL}"
+                break
+              fi
+            done < <(jq -r '.workflow_runs[] | "\(.id) \(.html_url)"' <<< "${RUNS}")
+          fi
+
+          echo "reuse=${REUSE}" >> "${GITHUB_OUTPUT}"
+          echo "dev_run_id=${RUN_ID}" >> "${GITHUB_OUTPUT}"
+          echo "dev_run_url=${RUN_URL}" >> "${GITHUB_OUTPUT}"
+          if [[ "${REUSE}" == "true" ]]; then
+            echo "Reusing Dev Build run ${RUN_URL}"
+          else
+            echo "No reusable Dev Build artifact for ${SHA}; release will rebuild from tag."
+          fi
+
+  reuse:
+    needs: prepare
+    if: needs.prepare.outputs.reuse == 'true'
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Download Dev Build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          gh run download "${{ needs.prepare.outputs.dev_run_id }}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --name "immortalwrt-filogic-dev-${{ needs.prepare.outputs.sha }}" \
+            --dir release-assets
+
+      - name: Regenerate release notes and checksums
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BOOTLOADER_REVISION: ${{ needs.prepare.outputs.bootloader_revision }}
+          DEV_RUN_URL: ${{ needs.prepare.outputs.dev_run_url }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # Verify the Dev Build artifact before changing anything in it.
+          (
+            cd release-assets
+            sha256sum --check --strict sha256sums
+          )
+          rm -f release-assets/release-notes.md
+          bash scripts/generate-release-notes.sh release-assets \
+            "${VERSION}" "${BOOTLOADER_REVISION}" > release-assets/release-notes.md
+
+          cat >> release-assets/release-notes.md <<EOF
+
+          ---
+
+          Firmware trong release nay duoc tai su dung tu [Dev Build](${DEV_RUN_URL})
+          cho commit \`${SHA}\` (cung commit ma tag tro toi). Chi phan mo ta va
+          checksum duoc tao lai cho ban release; firmware khong build lai.
+          EOF
+
+          (
+            cd release-assets
+            rm -f sha256sums
+            sha256sum -- * > sha256sums
+          )
+          bash scripts/verify-viettel-artifacts.sh release-assets
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: immortalwrt-filogic-${{ needs.prepare.outputs.version }}
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 14
+
   build:
     needs: prepare
+    if: needs.prepare.outputs.reuse != 'true'
     uses: ./.github/workflows/build-firmware.yml
     with:
       ref: ${{ needs.prepare.outputs.tag }}
@@ -52,10 +194,15 @@ jobs:
       retention_days: 14
 
   release:
-    needs: [prepare, build]
+    needs: [prepare, reuse, build]
+    if: |
+      !cancelled()
+      && needs.prepare.result == 'success'
+      && (needs.reuse.result == 'success' || needs.build.result == 'success')
     runs-on: ubuntu-26.04
     permissions:
       contents: write
+      actions: read
     steps:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
