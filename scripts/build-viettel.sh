@@ -10,7 +10,7 @@ set -euo pipefail
 DEFCONFIG="${1:-defconfig/viettel-only.config}"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BOOTLOADER_REPO_URL="https://github.com/quytttb/bl-mt798x-dhcpd.git"
-BOOTLOADER_REVISION="7b27cb0e2b91d7ecfaba12f6380c5a1fea4ab44c"
+BOOTLOADER_REVISION="e3df9aa28675993d816c5fea3cffe9635c856fb6"
 BOOTLOADER_VERSION="SP2"
 FIRMWARE_VERSION="${FIRMWARE_VERSION:-$(git describe --tags --always --dirty)}"
 cd "$REPO_ROOT"
