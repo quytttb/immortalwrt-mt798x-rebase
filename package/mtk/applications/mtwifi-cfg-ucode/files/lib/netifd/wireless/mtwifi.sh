@@ -31,7 +31,6 @@ import { log, with_lock } from 'mtwifi.utils';
 
 const LOCK_FILE = "/var/lock/mtwifi.lock";
 
-log.debug(`[Setup] received cmd ${ARGV}`);
 
 let driver_name = ARGV[0];
 let command = ARGV[1];
@@ -90,6 +89,8 @@ function dump_options() {
 // ==========================================
 //              SETUP
 // ==========================================
+// Set up the radio and register its active interfaces with netifd.
+// Disabled APs keep their DAT slots even though netifd omits them from the request.
 function handle_setup(data) {
     // we dont need to setup when device is disabled
     if (data.config.disabled) {
@@ -246,8 +247,13 @@ function handle_setup(data) {
     }
 
     /*****          SETUP VIFS        *******/
-    // UCI => DAT, ifup, reload driver...
-    cfg.setup(data, all_devs);
+    // This request already contains the previous setup state. Clear netifd's
+    // copy so a retry uses full setup if the driver changes before cfg.setup()
+    // can save the DAT and return the new state.
+    if (data.data?.profile_hash)
+        netifd.set_data({});
+    let applied = cfg.setup(data, all_devs);
+    netifd.set_data(applied);
     // notify netifd to setup
 	netifd.set_up();
 
@@ -278,7 +284,7 @@ switch (command) {
                 handle_setup(data);
             }, LOCK_FILE, `${command} ${cur_devname}`);
 		} else {
-            log.error(`[Setup] UCI cfg data not valid!!! raw: ${config_json_str}, json parse: ${data}`);
+            log.error("[Setup] Invalid device name or configuration JSON");
 			exit(1);
 		}
 		break;
