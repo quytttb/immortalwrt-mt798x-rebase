@@ -30,6 +30,7 @@ define Device/viettel_32x6
 	luci-app-ddns luci-i18n-ddns-vi ddns-scripts ddns-scripts-cloudflare ddns-scripts-noip \
 		kmod-wireguard wireguard-tools luci-proto-wireguard rpcd-mod-wireguard \
 		luci-app-adblock luci-i18n-adblock-vi \
+		https-dns-proxy luci-app-https-dns-proxy \
 		tailscale luci-app-tailscale-community \
 		-kmod-usb3 -kmod-usb-ledtrig-usbport -automount -autosamba
 endef
@@ -59,6 +60,7 @@ define Device/viettel_nr3053
 	luci-app-ddns luci-i18n-ddns-vi ddns-scripts ddns-scripts-cloudflare ddns-scripts-noip \
 		kmod-wireguard wireguard-tools luci-proto-wireguard rpcd-mod-wireguard \
 		luci-app-adblock luci-i18n-adblock-vi \
+		https-dns-proxy luci-app-https-dns-proxy \
 		tailscale luci-app-tailscale-community \
 		-kmod-usb3 -kmod-usb-ledtrig-usbport -automount -autosamba
 endef
