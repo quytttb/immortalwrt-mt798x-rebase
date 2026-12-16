@@ -1,0 +1,76 @@
+#!/bin/sh
+#
+# Viettel NR3053: enable the MediaTek hardware QoS (HQOS).
+#
+# HNAT/PPE forwards packets without the CPU, so tc/HTB can only shape flows
+# that are not offloaded. HQOS instead schedules the PPE queues in hardware:
+# HNAT keeps running (near-zero CPU) and the WAN rate is still limited.
+#
+# The only default policy here is an aggregate cap slightly below Gigabit line
+# rate. Without it the ONT/ISP buffer fills up when the WAN is saturated and
+# every other connection sees seconds of latency. All queues stay unlimited
+# and equally weighted, so no client is prioritized.
+
+. /lib/functions.sh
+
+case "$(board_name)" in
+viettel,nr3053) ;;
+*) exit 0 ;;
+esac
+
+[ -x /sbin/mtkhqos ] || exit 0
+
+# Kbps. ~960 Mbps leaves room below the ~967 Mbps usable on 1000BASE-T so the
+# PPE scheduler, not the ONT, owns the queue.
+SCH_BW=960000
+TXQ_NUM=16
+QUEUE_WEIGHT=4
+
+# Older images declared the global section without a name ("config global"),
+# which mtkhqos could not read by name; rename it so uci can address it.
+if ! uci -q get mtkhqos.global >/dev/null 2>&1; then
+	if uci -q get 'mtkhqos.@global[0]' >/dev/null 2>&1; then
+		uci -q rename 'mtkhqos.@global[0]=global'
+	else
+		uci -q set mtkhqos.global=global
+	fi
+fi
+
+hqos_before=$(uci -q get mtkhqos.global.hqos)
+
+# The stock template declares 16 queues.
+while [ "$(uci -q show mtkhqos | grep -c '=queue$')" -lt "$TXQ_NUM" ]; do
+	uci -q add mtkhqos queue >/dev/null
+done
+
+# MTK's stock template gives every queue a 30% minimum and 100% maximum rate
+# relative to the scheduler bandwidth, which oversubscribes it. Only clear
+# those limits while HQOS is still off: a config that already has HQOS enabled
+# is treated as intentional tuning and left alone.
+if [ "${hqos_before:-0}" != "1" ]; then
+	i=0
+	while [ "$i" -lt "$TXQ_NUM" ]; do
+		uci -q set "mtkhqos.@queue[$i].minrate=0"
+		uci -q set "mtkhqos.@queue[$i].maxrate=0"
+		uci -q set "mtkhqos.@queue[$i].weight=$QUEUE_WEIGHT"
+		uci -q set "mtkhqos.@queue[$i].resv=4"
+		i=$((i + 1))
+	done
+fi
+
+uci -q batch <<EOF
+set mtkhqos.global.hnat=1
+set mtkhqos.global.hqos=1
+set mtkhqos.global.txq_num=$TXQ_NUM
+set mtkhqos.global.sch0_enable=1
+set mtkhqos.global.sch0_mode=0
+set mtkhqos.global.sch0_bw=$SCH_BW
+set mtkhqos.global.sch1_enable=0
+set mtkhqos.global.sch1_mode=0
+set mtkhqos.global.sch1_bw=$SCH_BW
+commit mtkhqos
+EOF
+
+/etc/init.d/mtkhqos enable
+
+exit 0
