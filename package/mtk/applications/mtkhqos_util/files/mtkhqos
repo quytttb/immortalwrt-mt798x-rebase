@@ -5,17 +5,29 @@
 hqos_path="/sys/kernel/debug/hnat"
 
 config_load mtkhqos
-config_get hnat global hnat 1
-config_get hqos global hqos 0
-config_get txq_num global txq_num 16
 
-config_get sch0_enable global sch0_enable 0
-config_get sch0_mode global sch0_mode 0
-config_get sch0_bw global sch0_bw 1000000
+# The global section used to be declared without a name ("config global"),
+# which config_get cannot look up, so every option silently fell back to its
+# default (hqos=0) and HQOS could never be enabled from the config file.
+# Accept both layouts: use the first section of type "global", named or not.
+mtkhqos_global=
+mtkhqos_select_global() {
+	[ -n "$mtkhqos_global" ] || mtkhqos_global="$1"
+}
+config_foreach mtkhqos_select_global global
+[ -n "$mtkhqos_global" ] || mtkhqos_global=global
 
-config_get sch1_enable global sch1_enable 0
-config_get sch1_mode global sch1_mode 0
-config_get sch1_bw global sch1_bw 1000000
+config_get hnat "$mtkhqos_global" hnat 1
+config_get hqos "$mtkhqos_global" hqos 0
+config_get txq_num "$mtkhqos_global" txq_num 16
+
+config_get sch0_enable "$mtkhqos_global" sch0_enable 0
+config_get sch0_mode "$mtkhqos_global" sch0_mode 0
+config_get sch0_bw "$mtkhqos_global" sch0_bw 1000000
+
+config_get sch1_enable "$mtkhqos_global" sch1_enable 0
+config_get sch1_mode "$mtkhqos_global" sch1_mode 0
+config_get sch1_bw "$mtkhqos_global" sch1_bw 1000000
 
 dbg() {
 	logger -t "mtkhqos_util" "$1"
