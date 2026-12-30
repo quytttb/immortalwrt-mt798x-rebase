@@ -1,5 +1,6 @@
 #!/bin/bash
-# Ensure a release contains every flashable artifact for both supported boards.
+# Ensure a release contains every firmware artifact for both supported boards.
+# Bootloader (BL2/FIP) is released separately by quytttb/bl-mt798x-dhcpd.
 set -euo pipefail
 
 DIST_DIR="${1:-dist}"
@@ -14,8 +15,6 @@ for board in viettel_nr3053 viettel_32x6; do
     expected+=(
         "immortalwrt-mediatek-filogic-${board}-squashfs-sysupgrade.itb"
         "immortalwrt-mediatek-filogic-${board}-initramfs-recovery.itb"
-        "immortalwrt-mediatek-filogic-${board}-bl31-uboot.fip"
-        "immortalwrt-mediatek-filogic-${board}-preloader.bin"
     )
 done
 
@@ -37,4 +36,4 @@ checksum_file="$DIST_DIR/sha256sums"
     sha256sum --check --strict sha256sums
 )
 
-echo "Viettel release artifacts OK (8 board-specific files and checksums)."
+echo "Viettel release artifacts OK (4 firmware files and checksums)."

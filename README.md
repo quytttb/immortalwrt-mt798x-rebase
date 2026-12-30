@@ -21,8 +21,13 @@ Tải bản mới nhất tại [Releases](https://github.com/quytttb/immortalwrt
 |---|---|
 | `*-squashfs-sysupgrade.itb` | Cài đặt hoặc nâng cấp vĩnh viễn |
 | `*-initramfs-recovery.itb` | Boot qua TFTP để test hoặc recovery, không ghi NAND |
-| `*-bl31-uboot.fip` | Nâng cấp U-Boot — tải từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases) |
-| `*-preloader.bin` | Nâng cấp BL2 — rủi ro cao, tải từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases) |
+
+Bootloader (FIP/BL2) không nằm trong release firmware; tải file đúng model từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases):
+
+| File (repo bootloader) | Mục đích |
+|---|---|
+| `fip-mt7981-viettel_*-*.bin` | Nâng cấp U-Boot (bootmenu [7]) |
+| `bl2-mt7981_viettel_*_*.img` | Nâng cấp BL2 — rủi ro cao (bootmenu [8]) |
 
 > Không dùng file của NR3053 cho 32X6 hoặc ngược lại. Đọc [hướng dẫn nạp firmware](docs/huong-dan-nap-firmware.md) trước khi ghi NAND, FIP hoặc BL2.
 
@@ -44,7 +49,7 @@ bash scripts/install-deps.sh
 bash scripts/build-viettel.sh
 ```
 
-Build script chuẩn bị feeds, kiểm tra Aurora vendored, áp dụng bản dịch, defconfig hai thiết bị, tải source và build; artifact được chép vào `dist/`. Script kiểm tra đủ 8 file đặc thù hai board, xác minh `sha256sums` và sinh `dist/release-notes.md` từ artifact thực tế.
+Build script chuẩn bị feeds, kiểm tra Aurora vendored, áp dụng bản dịch, defconfig hai thiết bị, tải source và build; artifact được chép vào `dist/`. Script kiểm tra đủ 4 file firmware đặc thù hai board, xác minh `sha256sums` và sinh `dist/release-notes.md` từ artifact thực tế.
 
 Để chỉ tạo image cho một thiết bị sau khi đã build package:
 
@@ -67,13 +72,11 @@ Quy trình an toàn: boot `initramfs-recovery.itb` qua TFTP để test trước,
 
 ## Bootloader (U-Boot / BL2)
 
-Source và release chính thức của file `*-bl31-uboot.fip` và `*-preloader.bin` nằm tại:
+Firmware trong release của repo này chỉ gồm `*-squashfs-sysupgrade.itb` và `*-initramfs-recovery.itb`. FIP (BL31 + U-Boot) và BL2 preloader được build và phát hành riêng tại:
 
 **[quytttb/bl-mt798x-dhcpd](https://github.com/quytttb/bl-mt798x-dhcpd)** — tải từ tab [Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases).
 
-`scripts/build-viettel.sh` pin một commit của repo này, build FIP/BL2 một lần
-sau firmware, rồi gom chúng vào `dist/`; source firmware không còn tự build
-U-Boot/TF-A. BL2 RAM payload dùng cho `mtk_uartboot` cũng lấy từ repo đó.
+`scripts/build-viettel.sh` không clone hay build bootloader; release firmware chỉ liên kết tới repo/release bootloader ở trên. BL2 RAM payload dùng cho `mtk_uartboot` cũng lấy từ repo đó.
 
 ## Đồng bộ upstream
 

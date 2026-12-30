@@ -38,7 +38,6 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
       version: ${{ steps.meta.outputs.version }}
       sha: ${{ steps.commit.outputs.sha }}
-      bootloader_revision: ${{ steps.bootloader.outputs.revision }}
       reuse: ${{ steps.reuse.outputs.reuse }}
       dev_run_id: ${{ steps.reuse.outputs.dev_run_id }}
       dev_run_url: ${{ steps.reuse.outputs.dev_run_url }}
@@ -104,17 +103,6 @@ jobs:
       - name: Resolve commit
         id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
-
-      - name: Read bootloader revision
-        id: bootloader
-        run: |
-          set -euo pipefail
-          REV="$(sed -nE 's/^BOOTLOADER_REVISION="([0-9a-f]+)"$/\1/p' scripts/build-viettel.sh | head -n1)"
-          if [[ -z "${REV}" ]]; then
-            echo "::error::Cannot read BOOTLOADER_REVISION from scripts/build-viettel.sh" >&2
-            exit 1
-          fi
-          echo "revision=${REV}" >> "${GITHUB_OUTPUT}"
 
       # Reuse the Dev Build artifact only when it was built from the exact commit
       # the release tag points to. The artifact is still valid because the version
@@ -184,7 +172,6 @@ jobs:
       - name: Regenerate release notes and checksums
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-          BOOTLOADER_REVISION: ${{ needs.prepare.outputs.bootloader_revision }}
           DEV_RUN_URL: ${{ needs.prepare.outputs.dev_run_url }}
           SHA: ${{ needs.prepare.outputs.sha }}
         run: |
@@ -196,7 +183,7 @@ jobs:
           )
           rm -f release-assets/release-notes.md
           bash scripts/generate-release-notes.sh release-assets \
-            "${VERSION}" "${BOOTLOADER_REVISION}" > release-assets/release-notes.md
+            "${VERSION}" > release-assets/release-notes.md
 
           cat >> release-assets/release-notes.md <<EOF
 

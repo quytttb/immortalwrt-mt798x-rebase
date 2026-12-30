@@ -1,7 +1,8 @@
 # Hướng dẫn nạp firmware ImmortalWrt — Viettel NR3053 & 32X6
 
 **Branch build:** `main` — `mediatek/filogic` — kernel 6.12 — MTK mt_wifi  
-**Firmware:** tải từ [GitHub Releases](https://github.com/quytttb/immortalwrt-mt798x-rebase/releases) hoặc build local (`bin/targets/mediatek/filogic/`).
+**Firmware:** tải từ [GitHub Releases](https://github.com/quytttb/immortalwrt-mt798x-rebase/releases) hoặc build local (`bin/targets/mediatek/filogic/`).<br>
+**Bootloader (FIP/BL2):** phát hành riêng tại [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases).
 
 > Tài liệu dành cho fork [quytttb/immortalwrt-mt798x-rebase](https://github.com/quytttb/immortalwrt-mt798x-rebase).
 
@@ -328,14 +329,14 @@ Công cụ `mtk_uartboot` thường đặt ở thư mục riêng cạnh repo clo
 
 ### File firmware
 
-Tải từ [GitHub Releases](https://github.com/quytttb/immortalwrt-mt798x-rebase/releases) (mỗi thiết bị 4 file + `sha256sums`):
+Tải từ [GitHub Releases](https://github.com/quytttb/immortalwrt-mt798x-rebase/releases) (mỗi thiết bị 2 file firmware + `sha256sums`):
 
 | File | Dùng cho |
 |---|---|
 | `immortalwrt-mediatek-filogic-viettel_nr3053-initramfs-recovery.itb` | Boot RAM / recovery |
 | `immortalwrt-mediatek-filogic-viettel_nr3053-squashfs-sysupgrade.itb` | Cài đặt vĩnh viễn |
-| `immortalwrt-mediatek-filogic-viettel_nr3053-bl31-uboot.fip` | Nâng cấp U-Boot |
-| `immortalwrt-mediatek-filogic-viettel_nr3053-preloader.bin` | Nâng cấp BL2 (rủi ro cao) |
+
+FIP/BL2 không nằm trong release firmware; tải từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases). Nếu tên file tải về khác tên trong hướng dẫn (ví dụ `fip-mt7981-viettel_nr3053-*.bin`), đặt lại tên tương ứng khi dùng lệnh TFTP/SCP bên dưới.
 
 ---
 
@@ -488,14 +489,14 @@ Lần đầu U-Boot chạy `_firstboot`: đọc MAC từ Factory (`offset 0x4`),
 
 ### File firmware
 
-Tải từ [GitHub Releases](https://github.com/quytttb/immortalwrt-mt798x-rebase/releases):
+Tải từ [GitHub Releases](https://github.com/quytttb/immortalwrt-mt798x-rebase/releases) (mỗi thiết bị 2 file firmware + `sha256sums`):
 
 | File | Dùng cho |
 |---|---|
 | `immortalwrt-mediatek-filogic-viettel_32x6-initramfs-recovery.itb` | Boot RAM / recovery |
 | `immortalwrt-mediatek-filogic-viettel_32x6-squashfs-sysupgrade.itb` | Cài đặt vĩnh viễn |
-| `immortalwrt-mediatek-filogic-viettel_32x6-bl31-uboot.fip` | Nâng cấp U-Boot |
-| `immortalwrt-mediatek-filogic-viettel_32x6-preloader.bin` | Nâng cấp BL2 (rủi ro cao) |
+
+FIP/BL2 không nằm trong release firmware; tải từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases). Nếu tên file tải về khác tên trong hướng dẫn (ví dụ `fip-mt7981-viettel_32x6-*.bin`), đặt lại tên tương ứng khi dùng lệnh TFTP/SCP bên dưới.
 
 ---
 
