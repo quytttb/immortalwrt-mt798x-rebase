@@ -17,35 +17,35 @@ size_of() {
 cat <<EOF_BODY
 ## ImmortalWrt ${VERSION}
 
-ImmortalWrt 25.12 (filogic / MT7981) cho Viettel NR3053 va 32X6.
+ImmortalWrt 25.12 (filogic / MT7981) cho Viettel NR3053 và 32X6.
 
-> **Luu y USB:** Chuc nang USB trong release nay chi danh cho Viettel **NR3053 da mod phan cung USB**. Khong dung ban nay de kich hoat USB tren 32X6 hoac NR3053 chua mod USB.
+> **Lưu ý USB:** Chức năng USB trong release này chỉ dành cho Viettel **NR3053 đã mod phần cứng USB**. Không dùng bản này để kích hoạt USB trên 32X6 hoặc NR3053 chưa mod USB.
 
-Moi thiet bi co 2 file firmware + \`sha256sums\`. Kich thuoc ben duoi duoc lay truc tiep tu artifact da build.
+Mỗi thiết bị có 2 file firmware + \`sha256sums\`. Kích thước bên dưới được lấy trực tiếp từ artifact đã build.
 
 ### Viettel NR3053
 
-| File | Thanh phan | Kich thuoc | Cach dung |
+| File | Thành phần | Kích thước | Cách dùng |
 |------|------------|------------|-----------|
 | \`immortalwrt-mediatek-filogic-viettel_nr3053-squashfs-sysupgrade.itb\` | Firmware | $(size_of immortalwrt-mediatek-filogic-viettel_nr3053-squashfs-sysupgrade.itb) | sysupgrade / TFTP (bootmenu [5]) |
 | \`immortalwrt-mediatek-filogic-viettel_nr3053-initramfs-recovery.itb\` | Recovery RAM | $(size_of immortalwrt-mediatek-filogic-viettel_nr3053-initramfs-recovery.itb) | UART / TFTP test (bootmenu [2]) |
 
 ### Viettel 32X6
 
-| File | Thanh phan | Kich thuoc | Cach dung |
+| File | Thành phần | Kích thước | Cách dùng |
 |------|------------|------------|-----------|
 | \`immortalwrt-mediatek-filogic-viettel_32x6-squashfs-sysupgrade.itb\` | Firmware | $(size_of immortalwrt-mediatek-filogic-viettel_32x6-squashfs-sysupgrade.itb) | sysupgrade / TFTP (bootmenu [5]) |
 | \`immortalwrt-mediatek-filogic-viettel_32x6-initramfs-recovery.itb\` | Recovery RAM | $(size_of immortalwrt-mediatek-filogic-viettel_32x6-initramfs-recovery.itb) | UART / TFTP test (bootmenu [2]) |
 
 ### Bootloader (FIP / BL2)
 
-FIP (ATF BL31 + U-Boot) va BL2 preloader khong nam trong release firmware nay.
-Tai file dung model tu [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases)
+FIP (ATF BL31 + U-Boot) và BL2 preloader không nằm trong release firmware này.
+Tải file đúng model từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases)
 (source: [quytttb/bl-mt798x-dhcpd](https://github.com/quytttb/bl-mt798x-dhcpd)):
 
 - NR3053: FIP \`fip-mt7981-viettel_nr3053-*.bin\`, BL2 \`bl2-mt7981_viettel_nr3053_*.img\`
 - 32X6: FIP \`fip-mt7981-viettel_32x6-*.bin\`, BL2 \`bl2-mt7981_viettel_32x6_*.img\`
 
-- Huong dan nap firmware: [docs/huong-dan-nap-firmware.md](https://github.com/quytttb/immortalwrt-mt798x-rebase/blob/main/docs/huong-dan-nap-firmware.md)
-- Kiem tra file truoc khi nap: \`sha256sum -c sha256sums\`.
+- Hướng dẫn nạp firmware: [docs/huong-dan-nap-firmware.md](https://github.com/quytttb/immortalwrt-mt798x-rebase/blob/main/docs/huong-dan-nap-firmware.md)
+- Kiểm tra file trước khi nạp: \`sha256sum -c sha256sums\`.
 EOF_BODY

@@ -189,9 +189,9 @@ jobs:
 
           ---
 
-          Firmware trong release nay duoc tai su dung tu [Dev Build](${DEV_RUN_URL})
-          cho commit \`${SHA}\` (cung commit ma tag tro toi). Chi phan mo ta va
-          checksum duoc tao lai cho ban release; firmware khong build lai.
+          Firmware trong release này được tái sử dụng từ [Dev Build](${DEV_RUN_URL})
+          cho commit \`${SHA}\` (cùng commit mà tag trỏ tới). Chỉ phần mô tả và
+          checksum được tạo lại cho bản release; firmware không build lại.
           EOF
 
           (
