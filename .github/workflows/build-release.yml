@@ -185,15 +185,6 @@ jobs:
           bash scripts/generate-release-notes.sh release-assets \
             "${VERSION}" > release-assets/release-notes.md
 
-          cat >> release-assets/release-notes.md <<EOF
-
-          ---
-
-          Firmware trong release này được tái sử dụng từ [Dev Build](${DEV_RUN_URL})
-          cho commit \`${SHA}\` (cùng commit mà tag trỏ tới). Chỉ phần mô tả và
-          checksum được tạo lại cho bản release; firmware không build lại.
-          EOF
-
           (
             cd release-assets
             rm -f sha256sums
