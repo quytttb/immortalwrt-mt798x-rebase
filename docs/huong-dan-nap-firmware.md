@@ -336,7 +336,7 @@ Tải từ [GitHub Releases](https://github.com/quytttb/immortalwrt-mt798x-rebas
 | `immortalwrt-mediatek-filogic-viettel_nr3053-initramfs-recovery.itb` | Boot RAM / recovery |
 | `immortalwrt-mediatek-filogic-viettel_nr3053-squashfs-sysupgrade.itb` | Cài đặt vĩnh viễn |
 
-FIP/BL2 không nằm trong release firmware; tải từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases). Nếu tên file tải về khác tên trong hướng dẫn (ví dụ `fip-mt7981-viettel_nr3053-*.bin`), đặt lại tên tương ứng khi dùng lệnh TFTP/SCP bên dưới.
+FIP/BL2 không nằm trong release firmware; tải từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases). File FIP đúng model là `fip-mt7981-viettel_nr3053-SP2.bin`, BL2 là `bl2-mt7981_viettel_nr3053_SP2.img`. Đặt lại tên tương ứng khi dùng lệnh TFTP/SCP bên dưới.
 
 ---
 
@@ -496,7 +496,7 @@ Tải từ [GitHub Releases](https://github.com/quytttb/immortalwrt-mt798x-rebas
 | `immortalwrt-mediatek-filogic-viettel_32x6-initramfs-recovery.itb` | Boot RAM / recovery |
 | `immortalwrt-mediatek-filogic-viettel_32x6-squashfs-sysupgrade.itb` | Cài đặt vĩnh viễn |
 
-FIP/BL2 không nằm trong release firmware; tải từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases). Nếu tên file tải về khác tên trong hướng dẫn (ví dụ `fip-mt7981-viettel_32x6-*.bin`), đặt lại tên tương ứng khi dùng lệnh TFTP/SCP bên dưới.
+FIP/BL2 không nằm trong release firmware; tải từ [quytttb/bl-mt798x-dhcpd Releases](https://github.com/quytttb/bl-mt798x-dhcpd/releases). File FIP đúng model là `fip-mt7981-viettel_32x6-SP2.bin`, BL2 là `bl2-mt7981_viettel_32x6_SP2.img`. Đặt lại tên tương ứng khi dùng lệnh TFTP/SCP bên dưới.
 
 ---
 

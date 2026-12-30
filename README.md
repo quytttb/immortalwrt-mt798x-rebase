@@ -26,8 +26,9 @@ Bootloader (FIP/BL2) không nằm trong release firmware; tải file đúng mode
 
 | File (repo bootloader) | Mục đích |
 |---|---|
-| `fip-mt7981-viettel_*-*.bin` | Nâng cấp U-Boot (bootmenu [7]) |
-| `bl2-mt7981_viettel_*_*.img` | Nâng cấp BL2 — rủi ro cao (bootmenu [8]) |
+| `fip-mt7981-viettel_nr3053-SP2.bin` (NR3053) / `fip-mt7981-viettel_32x6-SP2.bin` (32X6) | Nâng cấp U-Boot (bootmenu [7]) |
+| `bl2-mt7981_viettel_nr3053_SP2.img` (NR3053) / `bl2-mt7981_viettel_32x6_SP2.img` (32X6) | Nâng cấp BL2 — rủi ro cao (bootmenu [8]) |
+| `bl2-mt7981-ddr3-bga-ram-SP2.bin` | BL2 RAM payload cho mtk_uartboot (MT7981 DDR3 BGA, dùng cho NR3053) |
 
 > Không dùng file của NR3053 cho 32X6 hoặc ngược lại. Đọc [hướng dẫn nạp firmware](docs/huong-dan-nap-firmware.md) trước khi ghi NAND, FIP hoặc BL2.
 
