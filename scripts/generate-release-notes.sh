@@ -21,8 +21,6 @@ cat <<EOF_BODY
 
 ImmortalWrt 25.12 (filogic / MT7981) cho Viettel NR3053 và 32X6.
 
-> **Lưu ý USB:** Chức năng USB trong release này chỉ dành cho Viettel **NR3053 đã mod phần cứng USB**. Không dùng bản này để kích hoạt USB trên 32X6 hoặc NR3053 chưa mod USB.
-
 Mỗi thiết bị có 2 file firmware + \`sha256sums\`. Kích thước bên dưới được lấy trực tiếp từ artifact đã build.
 
 #### Viettel NR3053
@@ -57,8 +55,6 @@ Tải file đúng model từ [quytttb/bl-mt798x-dhcpd Releases](https://github.c
 ### English
 
 ImmortalWrt 25.12 (filogic / MT7981) for Viettel NR3053 and 32X6.
-
-> **USB note:** USB support in this release is only for Viettel **NR3053 with a hardware USB mod**. Do not use this build to enable USB on the 32X6 or on an NR3053 without the USB mod.
 
 Each device has 2 firmware files + \`sha256sums\`. Sizes below are taken directly from the built artifacts.
 
